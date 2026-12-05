@@ -63,14 +63,20 @@ input{font-family:inherit;outline:none}
 .pt{fill:#fff;font-size:16px;font-weight:700;stroke:rgba(0,0,0,.4);stroke-width:3px;paint-order:stroke}
 .lg{list-style:none;flex:1;min-width:0;width: 10%; max-width: 202px; margin: auto;}.lg li{display:grid;grid-template-columns:11px minmax(0,0.75fr) auto auto;gap:5px;align-items:center;padding:3px 0;font-size:11px}
 .lnm{font-weight:700;line-height:1.3}.lp{font-weight:800;text-align:right}.la{color:var(--text3);text-align:right;min-width:36px}
-.sh{font-size:14px;font-weight:800;color:var(--accent);margin:14px 0 4px}
+.sh{font-size:14px;text-align: center;font-weight:800;color:var(--accent);margin:14px 0 4px}
 .dot{width:11px;height:11px;border-radius:3px}
 @media(min-width:600px){.lg li{font-size:12px}}
 @media(min-width:700px){.pp{flex-direction:row}.pp>div{flex:1;min-width:0}}
 .dt{margin-top:10px;font-size:14px}.hint{font-size:12px;color:var(--text3);margin-top:8px}.empty{text-align:center;color:var(--text3);font-size:13px;padding:10px}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}.inv{min-width:400px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}.inv{table-layout:fixed}
 th,td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--border);white-space:nowrap}th{color:var(--accent);font-weight:700}
-@media(max-width:600px){.stk span,.r span{display:block;line-height:1.3}th,td{padding:8px 4px;font-size:13px}}
+.hc span+span::before{content:" / "}
+.stk small,.lnm small,.dt small{margin-right:1px;color:#877f7a;font-size: .92em; font-weight: 900;}
+.sh small{color:var(--text3);font-weight:600;margin-left:6px}.blk{margin-top:6px}.inv td input[type=number]{width:100%;max-width:56px;padding:6px 2px}
+.gh td{background:var(--bg);color:var(--accent);font-weight:800;text-align:left;font-size:14px;padding:6px 8px}.gh small{color:var(--text3);font-weight:600;margin-left:6px}.none td{color:var(--text3);font-size:13px}
+.tw th,.tw td{text-align:left}.tw th:first-child,.tw td:first-child{width:100px;}
+.t1 .stk{white-space:nowrap}.t1 .stk span{display:inline}.t1 .stk span:first-child{margin-right:0px}
+@media(max-width:600px){.stk span,.r span,.hc span{display:block;line-height:1.3}.hc span+span::before{content:none}th,td{padding:8px 4px;font-size:13px}}
 td input[type=number]{width:50px;padding:6px 8px;border:1.5px solid #ffefe1;border-radius:8px;background:var(--card); text-align: center; color:var(--text);font-size:14px}
 td input:focus{border-color:var(--accent)}
 .spinner{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;vertical-align:-2px}
@@ -129,13 +135,13 @@ td input:focus{border-color:var(--accent)}
 <script>
 /* ===== CONFIG ===== */
 /* ===== CONFIG ===== */
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywk_IbUV7BjICWyTHFW3Wcx4t7JAwZqdKltdcAshfCNstY-0wJhTRaLy33-kt02LCZCg/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwG-WKtyF-6I2W4MelAj5m09x5nN38xB1F7TbUHQ_jjSx4LaL8ye0xIo4LlX6XIY0cqkQ/exec';
 /* ===== STATE / UTILS ===== */
-let TR=[],CODE={},WATCH=[],PIN='';
+let TR=[],CODE={},CAT={},WATCH=[],PIN='';
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=id=>document.getElementById(id);
 const f=n=>Math.round(n).toLocaleString(),cls=n=>n>=0?'up':'down',sg=n=>(n>0?'+':'')+f(n);
-const nm=n=>n+(CODE[n]?'('+CODE[n]+')':'');
+const nm=n=>(CODE[n]?'<small>'+CODE[n]+'</small> ':'')+n;
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const md=d=>d.slice(5).replace('-','/');
 function showPage(id){document.querySelectorAll('.page').forEach(p=>{p.classList.remove('active');p.style.display='none'});const p=$(id);p.style.display='flex';requestAnimationFrame(()=>p.classList.add('active'))}
@@ -154,7 +160,7 @@ async function slow(fn){
 async function load(){
   const d=await api({action:'getData'});
   if(d.error)throw new Error(d.error);
-  CODE=d.codes||{};WATCH=d.watch||[];
+  CODE=d.codes||{};CAT=d.cats||{};WATCH=d.watch||[];
   TR=(d.trades||[]).map(t=>[t.name,t.date,t.qty,t.side==='B'?-t.net:t.net]);
 }
 async function reload(){try{await slow(load);renderAll()}catch(e){alert('連線失敗，請稍後再試')}}
@@ -203,8 +209,9 @@ rs.forEach(r=>{if(r.buy){ex[r.n]=(ex[r.n]||0)-r.net;E-=r.net}else{inc[r.n]=(inc[
 const det=Object.entries(pl).map(([n,v])=>`${nm(n)} <b class="${cls(v)}">${sg(v)}</b>`).join('、')||'尚無賣出';
 return`<div class="card"><h2>${title}</h2><div class="g"><div><small>支出（買進）</small><b>${f(E)}</b></div><div><small>收入（賣出）</small><b>${f(I)}</b></div><div><small>已實現損益</small><b class="${cls(P)}">${sg(P)}</b></div></div>
 <div class="pp"><div><h3>支出占比</h3>${pie(ex)}</div><div><h3>收入占比</h3>${pie(inc)}</div></div><p class="dt">股票明細：${det}</p>${tbl?soldTbl(rs):''}</div>`}
-const stk=n=>`<td class="stk"><span>${CODE[n]||''}</span><span>${n}</span></td>`;
-function soldTbl(rs){const so=rs.filter(r=>!r.buy).reverse();return`<h3 class="sh">已賣出的股票</h3><div class="scroll"><table><thead><tr><th>日期</th><th>股票</th><th>股數</th><th>收入</th><th>損益</th></tr></thead><tbody>${so.map(r=>`<tr><td>${r.d.slice(5)}</td>${stk(r.n)}<td>${f(r.q)}</td><td>${f(r.net)}</td><td class="${cls(r.pl)}">${sg(r.pl)}</td></tr>`).join('')||'<tr><td colspan="5">這段期間尚無賣出</td></tr>'}</tbody></table></div>`}
+const cd=n=>CODE[n]?`<small>${CODE[n]}</small>`:'';
+const stk=n=>`<td class="stk"><span>${cd(n)}</span><span>${n}</span></td>`;
+function soldTbl(rs){const so=rs.filter(r=>!r.buy).reverse();return`<h3 class="sh">已賣出的股票</h3><div class="scroll"><table class="t1"><thead><tr><th>日期</th><th>股票</th><th>股數</th><th>收入</th><th>損益</th></tr></thead><tbody>${so.map(r=>`<tr><td>${r.d.slice(5).replace('-','')}</td>${stk(r.n)}<td>${f(r.q)}</td><td>${f(r.net)}</td><td class="${cls(r.pl)}">${sg(r.pl)}</td></tr>`).join('')||'<tr><td colspan="5">這段期間尚無賣出</td></tr>'}</tbody></table></div>`}
 
 /* ===== 三個頁面 ===== */
 function renderAll(){const {o,pos}=run();renderProfit(o);renderStock(pos);renderToday(o);renderWatch()}
@@ -215,25 +222,31 @@ function renderProfit(o){
   $('c-profit').innerHTML=P.map(([t,a,e])=>sec(t,o.filter(r=>r.d>=a&&r.d<=e),true)).join('');
 }
 function renderStock(pos){
-  const H=Object.entries(pos).filter(([,p])=>p.q>0);
+  const ORD=['短期','中期','長期'],oi=n=>{const i=ORD.indexOf(CAT[n]);return i<0?3:i};
+  const H=Object.entries(pos).filter(([,p])=>p.q>0).sort((a,b)=>oi(a[0])-oi(b[0]));
+  const row=([n,p],i)=>`<tr data-i="${i}">${stk(n)}<td class="hc"><span>${f(p.q)}</span><span>${f(p.c)}</span></td><td class="r"><span>${(p.c/p.q).toFixed(2)}</span></td><td><input type="number" class="q" inputmode="numeric" min="1" max="${p.q}" value="${p.q}" aria-label="賣出股數"></td><td><input type="number" class="pf" inputmode="decimal" value="" placeholder="-" aria-label="欲獲利"></td></tr>`;
+  const groups=[...ORD,'未分類'].map((g,gi)=>({g,items:H.map((h,i)=>[h,i]).filter(([h])=>oi(h[0])===gi)})).filter(x=>x.items.length||x.g!=='未分類');
+  const cg='<colgroup><col style="width:23%"><col style="width:21%"><col style="width:20%"><col style="width:18%"><col style="width:18%"></colgroup>';
+  const th='<thead><tr><th>股票</th><th>持股/成本</th><th>買進/賣出</th><th>賣出</th><th>欲獲利</th></tr></thead>';
+  const body=groups.map(x=>`<div class="blk"><h3 class="sh">${x.g}<small>${x.items.length} 檔</small></h3>`+(x.items.length?`<div class="scroll"><table class="inv">${cg}${th}<tbody>${x.items.map(([h,i])=>row(h,i)).join('')}</tbody></table></div>`:'<p class="empty">無庫存</p>')+'</div>').join('');
   $('c-stock').innerHTML=`<div class="card"><h2>手頭庫存</h2><label style="font-size:14px"><input type="checkbox" id="fee"> 扣除賣出手續費與證交稅（約 0.085% + 0.3%）</label>
-  <div class="scroll" style="margin-top:8px"><table class="inv"><thead><tr><th>股票</th><th>持股</th><th>成本</th><th>買進/賣出</th><th style="width:10%; max-width:52px;">賣出</th><th style="width:10%; max-width:52px;">欲獲利</th></tr></thead><tbody>${H.map(([n,p],i)=>`<tr data-i="${i}"><td class="stk"><span>${CODE[n]||''}</span><span>${n}</span></td><td>${f(p.q)}</td><td>${f(p.c)}</td><td class="r"><span>${(p.c/p.q).toFixed(2)}</span><span>→-</span></td><td><input type="number" class="q" inputmode="numeric" min="1" max="${p.q}" value="${p.q}" aria-label="賣出股數"></td><td><input type="number" class="pf" inputmode="decimal" value="0" aria-label="欲獲利"></td></tr>`).join('')||'<tr><td colspan="6">目前沒有庫存</td></tr>'}</tbody></table></div>
-  <p class="hint">「買進/賣出」= 買進均價→需要的賣出價。賣出價 = (均價 × 賣出股數 + 欲獲利) ÷ 賣出股數；例：均價 $10、賣 20 股賺 $100 → $15。證交稅一律以 0.3% 概算，實際下單要符合升降單位。</p></div>`;
+  ${H.length?body:'<p class="empty">目前沒有庫存</p>'}
+  <p class="hint">「買進/賣出」= 買進均價→需要的賣出價。<br>賣出價 = (均價 × 賣出股數 + 欲獲利) ÷ 賣出股數<br>例：均價 $10、賣 20 股賺 $100 → $15<br>證交稅一律以 0.3% 概算，實際下單要符合升降單位。</p></div>`;
   window._H=H;calc();
 }
 function calc(){const fe=$('fee');if(!fe)return;const k=fe.checked?1-0.001425*0.6-0.003:1;
   document.querySelectorAll('#c-stock tr[data-i]').forEach(s=>{const p=window._H[+s.dataset.i][1],q=Math.min(+s.querySelector('.q').value,p.q),pf=s.querySelector('.pf').value,r=s.querySelector('.r');
-  const av=(p.c/p.q).toFixed(2);if(!(q>0)||pf===''){r.innerHTML=`<span>${av}</span><span>→-</span>`;return}const px=Math.ceil((p.c/p.q*q+ +pf)/(q*k)*100)/100;r.innerHTML=`<span>${av}</span><span>→<b class="up">${px.toFixed(2)}</b></span>`})}
+  const av=(p.c/p.q).toFixed(2);if(!(q>0)||!(+pf>0)){r.innerHTML=`<span>${av}</span>`;return}const px=Math.ceil((p.c/p.q*q+ +pf)/(q*k)*100)/100;r.innerHTML=`<span>${av}</span><span>→<b class="up">${px.toFixed(2)}</b></span>`})}
 document.addEventListener('input',calc);document.addEventListener('change',calc);
 function renderWatch(){
-  $('c-watch').innerHTML=`<div class="card"><h2>待觀察名單</h2><div class="scroll"><table><thead><tr><th>股票</th><th>備註</th></tr></thead><tbody>${WATCH.map(w=>`${'<tr>'}${stk(w.name)}<td style="white-space:normal">${esc(w.note)||'–'}</td></tr>`).join('')||'<tr><td colspan="2">還沒有待觀察的股票</td></tr>'}</tbody></table></div><p class="hint">在試算表第 4 張工作表新增即可：A 欄股名、B 欄備註。</p></div>`;
+  $('c-watch').innerHTML=`<div class="card"><h2>待觀察名單</h2><div class="scroll"><table class="t1 tw"><thead><tr><th>股票</th><th>備註</th></tr></thead><tbody>${WATCH.map(w=>`${'<tr>'}${stk(w.name)}<td style="white-space:normal">${esc(w.note)||'–'}</td></tr>`).join('')||'<tr><td colspan="2">還沒有待觀察的股票</td></tr>'}</tbody></table></div><p class="hint">在試算表第 4 張工作表新增即可：A 欄股名、B 欄備註。</p></div>`;
 }
 function renderToday(o){
   const td=ds(new Date()),days=[...new Set(o.map(r=>r.d))].filter(d=>d<=td).sort(),d=days[days.length-1];
   if(!d){$('sub-today').textContent='';$('c-today').innerHTML='<p class="empty">還沒有交易紀錄</p>';return}
   $('sub-today').textContent=d===td?'今天 '+d:'今天休市，顯示最近交易日 '+d;
   const rs=o.filter(r=>r.d===d),S={};rs.forEach(r=>{const s=S[r.n]=S[r.n]||{ex:0,inc:0,pl:0,sold:0};if(r.buy)s.ex-=r.net;else{s.inc+=r.net;s.pl+=r.pl;s.sold=1}});
-  $('c-today').innerHTML=sec('今日分析：'+d.replace(/-/g,'/'),rs)+`<div class="card"><h2>今日明細</h2><div class="scroll"><table><thead><tr><th>股票</th><th>支出</th><th>收入</th><th>損益</th></tr></thead><tbody>${Object.entries(S).map(([n,s])=>`<tr>${stk(n)}<td>${s.ex?f(s.ex):'–'}</td><td>${s.inc?f(s.inc):'–'}</td><td class="${s.sold?cls(s.pl):''}">${s.sold?sg(s.pl):'持有中'}</td></tr>`).join('')}</tbody></table></div><p class="hint">損益只在賣出時實現，買進的股票顯示「持有中」。</p></div>`;
+  $('c-today').innerHTML=sec('今日分析：'+d.replace(/-/g,'/'),rs)+`<div class="card"><h2>今日明細</h2><div class="scroll"><table class="t1"><thead><tr><th>股票</th><th>支出</th><th>收入</th><th>損益</th></tr></thead><tbody>${Object.entries(S).map(([n,s])=>`<tr>${stk(n)}<td>${s.ex?f(s.ex):'–'}</td><td>${s.inc?f(s.inc):'–'}</td><td class="${s.sold?cls(s.pl):''}">${s.sold?sg(s.pl):'持有中'}</td></tr>`).join('')}</tbody></table></div><p class="hint">損益只在賣出時實現，買進的股票顯示「持有中」。</p></div>`;
 }
 </script>
 </body>
